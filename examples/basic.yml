@@ -1,0 +1,17 @@
+name: basic
+root: ~/code/northforge/trailbox
+
+windows:
+  - "1":
+      panes:
+        - app: ghostty
+        - app: ghostty
+        - app: ghostty
+        - app: ghostty
+  - "2":
+      panes:
+        - app: chromium --new-window
+  - "3":
+      panes:
+        - docker compose up
+        - npm run dev

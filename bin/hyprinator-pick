@@ -1,0 +1,61 @@
+#!/usr/bin/env ruby
+
+require "open3"
+
+def command_exists?(cmd)
+  system("sh", "-lc", "command -v #{cmd} >/dev/null 2>&1")
+end
+
+def discover_projects
+  home = ENV.fetch("HOME")
+  patterns = [
+    File.join(home, ".config", "hyprinator", "**", "*.yml"),
+    File.join(home, ".config", "hyprinator", "**", "*.yaml"),
+    File.join(home, ".config", "tmuxinator", "**", "*.yml"),
+    File.join(home, ".config", "tmuxinator", "**", "*.yaml"),
+    File.join(home, "code", "**", ".tmuxinator.yml"),
+    File.join(home, "code", "**", ".hyprinator.yml"),
+    File.join(home, "code", "teevans", "hyprinator", "examples", "*.yml")
+  ]
+
+  patterns
+    .flat_map { |p| Dir.glob(p) }
+    .select { |path| File.file?(path) }
+    .uniq
+    .sort
+end
+
+def pick_with_walker(paths)
+  lines = paths.map { |p| "#{File.basename(p)}\t#{p}" }.join("\n")
+  out, status = Open3.capture2("walker", "-d", "-p", "Select Hyprinator project", stdin_data: lines)
+  return nil unless status.success?
+
+  selected = out.strip
+  return nil if selected.empty?
+
+  selected.split("\t", 2).last
+end
+
+paths = discover_projects
+
+if paths.empty?
+  warn "No project files found. Add one under ~/.config/hyprinator or use .tmuxinator.yml in a project directory."
+  exit 1
+end
+
+hyprinator_bin = File.expand_path("hyprinator", __dir__)
+unless File.executable?(hyprinator_bin)
+  warn "hyprinator executable not found next to picker: #{hyprinator_bin}"
+  exit 1
+end
+
+selected = if command_exists?("walker")
+  pick_with_walker(paths)
+else
+  warn "walker is required for picker mode."
+  nil
+end
+
+exit 0 if selected.nil?
+
+exec(hyprinator_bin, "-p", selected)

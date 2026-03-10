@@ -1,0 +1,25 @@
+name: full-stack
+root: ~/code/northforge/trailbox
+
+windows:
+  - "1":
+      root: ~/code/northforge/trailbox
+      panes:
+        - app: ghostty
+        - app: ghostty
+        - bin/dev
+        - bundle exec rails c
+
+  - "2":
+      panes:
+        - app: chromium --new-window http://localhost:3000
+
+  - "3":
+      root: ~/code/northforge/trailbox/api
+      panes:
+        - bundle exec sidekiq
+        - app: ghostty -e btop
+
+  - "4":
+      panes:
+        - app: slack
